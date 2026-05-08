@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>81‑летие Великой Отечественной войны — Интерактивный квиз</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Небольшой premium-эффект без сложностей */
+    .glass { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .shine { position: relative; overflow: hidden; }
+    .shine:after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background: radial-gradient(600px 200px at 20% 0%, rgba(255,255,255,.35), transparent 55%);
+      pointer-events: none;
+      mix-blend-mode: overlay;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-stone-900 text-slate-100">
+  <div class="max-w-5xl mx-auto px-4 py-10">
+    <header class="mb-6">
+      <div class="shine rounded-3xl border border-white/10 bg-white/5 glass p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              <span class="text-lg">🕊️</span>
+              <span class="text-sm font-semibold tracking-wide">Цифровой квиз</span>
+            </div>
+            <h1 class="mt-3 text-2xl sm:text-3xl font-bold">81‑летие Великой Отечественной войны</h1>
+            <p class="text-slate-300 mt-2">4 раунда • 25 вопросов • таймер по каждому вопросу</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <div class="text-xs text-slate-300">Раунд</div>
+              <div id="roundLabel" class="text-xl font-bold">—</div>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <div class="text-xs text-slate-300">Счёт</div>
+              <div class="text-xl font-bold"><span id="scoreLabel">0</span> <span class="text-sm font-semibold text-slate-300">/ 25</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="screenStart" class="rounded-3xl border border-white/10 bg-white/5 glass p-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <h2 class="text-xl font-bold">Готовы проверить знания?</h2>
+            <p class="text-slate-300 mt-2">На каждый вопрос даётся ограниченное время. Выберите вариант ответа или введите текст для открытых вопросов.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row md:flex-col gap-3 md:items-stretch">
+            <button id="btnStart" class="shine w-full md:w-auto rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-bold text-slate-950 hover:opacity-95 transition">Начать</button>
+            <button id="btnRestart" class="w-full md:w-auto rounded-2xl border border-white/15 bg-white/5 px-6 py-3 font-bold text-white hover:bg-white/10 transition hidden">Пройти ещё раз</button>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl border border-white/10 bg-slate-900/30 p-4">
+          <div class="flex items-start gap-3">
+            <div class="text-2xl">⏱️</div>
+            <div>
+              <p class="font-semibold">Подсказка по медиа (раунд 2)</p>
+              <p class="text-slate-300 mt-1 text-sm">Если подготовите файлы в папке <span class="font-semibold">media/</span>, квиз покажет фото/аудио. Если файлы не найдены — откроется только текст вопроса.</p>
+              <div class="mt-3 text-xs text-slate-400">Примеры имён файлов: media/q2_1.jpg, media/q2_2.jpg, media/q2_3.mp3, media/q2_4.jpg, media/q2_5.jpg</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenQuiz" class="hidden mt-6 rounded-3xl border border-white/10 bg-white/5 glass p-6">
+        <div class="flex flex-col lg:flex-row gap-4 lg:items-start lg:justify-between">
+          <div class="flex-1">
+            <div class="flex items-center justify-between gap-3">
+              <div class="text-sm text-slate-300">
+                <span id="progressLabel" class="font-semibold text-white/90">—</span>
+              </div>
+              <div class="min-w-[160px]">
+                <div class="flex items-center justify-between text-xs text-slate-300">
+                  <span>Таймер</span>
+                  <span id="timerText" class="font-semibold text-white">—</span>
+                </div>
+                <div class="mt-2 h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div id="timerBar" class="h-full w-full bg-gradient-to-r from-emerald-400 to-lime-400" style="transform-origin: left; transform: scaleX(1);"></div>
+                </div>
+              </div>
+            </div>
+
+            <h3 id="questionTitle" class="mt-3 text-xl font-bold">—</h3>
+
+            <div id="mediaWrap" class="mt-4 hidden">
+              <div class="rounded-2xl border border-white/10 bg-slate-900/30 p-3">
+                <div id="mediaCaption" class="text-xs text-slate-400 mb-2">Медиа</div>
+                <div class="flex items-center justify-center">
+                  <img id="mediaImg" class="max-h-64 rounded-xl border border-white/10" alt="Медиа" />
+                </div>
+                <div class="mt-3 hidden" id="mediaAudioBlock">
+                  <audio id="mediaAudio" controls class="w-full"></audio>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4" id="questionTypeHint"></div>
+
+            <div id="optionsWrap" class="mt-3 space-y-3"></div>
+
+            <div id="openWrap" class="mt-3 hidden">
+              <label class="block text-sm text-slate-300 mb-2">Введите ответ</label>
+              <input id="openInput" type="text" class="w-full rounded-2xl border border-white/15 bg-slate-950/30 px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400" placeholder="Например: Жуков" />
+              <p class="text-xs text-slate-400 mt-2">Совет: можно вводить без пунктуации. Ответ будет проверяться с учётом регистра и пробелов.</p>
+            </div>
+          </div>
+
+          <aside class="w-full lg:w-80">
+            <div class="rounded-2xl border border-white/10 bg-slate-900/30 p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs text-slate-300">Ваш выбор</div>
+                  <div id="selectionLabel" class="font-semibold text-white/90 mt-1">—</div>
+                </div>
+                <div class="text-2xl">🎯</div>
+              </div>
+              <div class="mt-4 flex flex-col gap-3">
+                <button id="btnSubmit" class="shine w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-bold text-slate-950 hover:opacity-95 transition">Ответить</button>
+                <button id="btnNext" class="w-full rounded-2xl border border-white/15 bg-white/5 px-6 py-3 font-bold text-white hover:bg-white/10 transition hidden">Дальше</button>
+              </div>
+              <div class="mt-4 text-xs text-slate-400">
+                <div class="font-semibold text-slate-200">Как это работает</div>
+                <div class="mt-1">• На викторину отводится время на каждый вопрос.</div>
+                <div>• Нажмите «Ответить», или дождитесь окончания таймера.</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="screenResult" class="hidden mt-6 rounded-3xl border border-white/10 bg-white/5 glass p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="text-2xl">🏆</div>
+            <h2 class="text-2xl font-bold mt-2">Результат</h2>
+            <p id="finalScoreText" class="text-slate-300 mt-2"></p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button id="btnToStart" class="rounded-2xl border border-white/15 bg-white/5 px-6 py-3 font-bold hover:bg-white/10 transition">В начало</button>
+            <button id="btnRestart2" class="shine rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-bold text-slate-950 hover:opacity-95 transition">Пройти снова</button>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl border border-white/10 bg-slate-900/30 p-4">
+          <div class="font-semibold">Краткая сводка по вопросам</div>
+          <div id="resultsList" class="mt-3 space-y-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const QUIZ = {
+      title: '81‑летие Великой Отечественной войны',
+      total: 25,
+      rounds: [
+        {
+          name: 'Раунд 1. Старт',
+          items: [
+            {
+              id: 'r1_q1',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Дата начала Великой Отечественной войны.',
+              options: [
+                { key: 'a', text: '1 сентября 1939 г.' },
+                { key: 'b', text: '22 июня 1941 г.' },
+                { key: 'c', text: '9 мая 1945 г.' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r1_q2',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Город, выдержавший 900‑дневную блокаду.',
+              options: [
+                { key: 'a', text: 'Москва' },
+                { key: 'b', text: 'Сталинград' },
+                { key: 'c', text: 'Ленинград' },
+              ],
+              correctKey: 'c',
+            },
+            {
+              id: 'r1_q3',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Голос Всесоюзного радио, озвучивавший сводки с фронта.',
+              options: [
+                { key: 'a', text: 'Юрий Левитан' },
+                { key: 'b', text: 'Игорь Кириллов' },
+                { key: 'c', text: 'Дмитрий Шостакович' },
+              ],
+              correctKey: 'a',
+            },
+            {
+              id: 'r1_q4',
+              type: 'mc',
+              timerSec: 10,
+              question: 'План нападения Германии на СССР назывался…',
+              options: [
+                { key: 'a', text: '«Ост»' },
+                { key: 'b', text: '«Барбаросса»' },
+                { key: 'c', text: '«Тайфун»' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r1_q5',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Песня, ставшая гимном сопротивления с первых дней войны.',
+              options: [
+                { key: 'a', text: '«Катюша»' },
+                { key: 'b', text: '«Священная война»' },
+                { key: 'c', text: '«Синий платочек»' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r1_q6',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Операция по прорыву блокады Ленинграда в 1943 году.',
+              options: [
+                { key: 'a', text: '«Искра»' },
+                { key: 'b', text: '«Уран»' },
+                { key: 'c', text: '«Багратион»' },
+              ],
+              correctKey: 'a',
+            },
+            {
+              id: 'r1_q7',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Маршал, получивший прозвище «Маршал Победы».',
+              options: [
+                { key: 'a', text: 'Рокоссовский' },
+                { key: 'b', text: 'Жуков' },
+                { key: 'c', text: 'Василевский' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r1_q8',
+              type: 'mc',
+              timerSec: 10,
+              question: 'По льду какого озера проходила «Дорога жизни»?',
+              options: [
+                { key: 'a', text: 'Онежское' },
+                { key: 'b', text: 'Чудское' },
+                { key: 'c', text: 'Ладожское' },
+              ],
+              correctKey: 'c',
+            },
+            {
+              id: 'r1_q9',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Юная партизанка, казнённая в деревне Петрищево.',
+              options: [
+                { key: 'a', text: 'Зина Портнова' },
+                { key: 'b', text: 'Зоя Космодемьянская' },
+                { key: 'c', text: 'Ульяна Громова' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r1_q10',
+              type: 'mc',
+              timerSec: 10,
+              question: 'Легендарный советский танк времён войны.',
+              options: [
+                { key: 'a', text: 'КВ‑1' },
+                { key: 'b', text: 'Т‑34' },
+                { key: 'c', text: 'ИС‑2' },
+              ],
+              correctKey: 'b',
+            },
+          ],
+        },
+        {
+          name: 'Раунд 2. Угадай по фото/аудио',
+          items: [
+            {
+              id: 'r2_q1',
+              type: 'mc',
+              timerSec: 20,
+              media: { kind: 'image', src: 'media/q2_1.png', caption: 'Знамя Победы над Рейхстагом' },
+              question: 'Что изображено на фото?',
+              options: [
+                { key: 'a', text: 'Парад Победы' },
+                { key: 'b', text: 'Водружение Знамени Победы' },
+                { key: 'c', text: 'Встреча на Эльбе' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r2_q2',
+              type: 'mc',
+              timerSec: 20,
+              media: { kind: 'image', src: 'media/q2_2.png', caption: 'Блокадный хлеб, 125 грамм' },
+              question: 'Символ чего это?',
+              options: [
+                { key: 'a', text: 'Блокады Ленинграда' },
+                { key: 'b', text: 'Норм питания в тылу' },
+                { key: 'c', text: 'Фронтового пайка' },
+              ],
+              correctKey: 'a',
+            },
+            {
+              id: 'r2_q3',
+              type: 'mc',
+              timerSec: 20,
+              media: { kind: 'audio', src: 'media/q2_3.mp3', poster: 'media/q2_3.png', caption: 'Аудио: фрагмент «Священной войны»' },
+              question: 'Как называется песня?',
+              options: [
+                { key: 'a', text: '«День Победы»' },
+                { key: 'b', text: '«Священная война»' },
+                { key: 'c', text: '«Тёмная ночь»' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r2_q4',
+              type: 'mc',
+              timerSec: 20,
+              media: { kind: 'image', src: 'media/q2_4.png', caption: 'Фото: «Родина‑мать зовёт» в Волгограде' },
+              question: 'В честь какого сражения установлен памятник?',
+              options: [
+                { key: 'a', text: 'Битва за Москву' },
+                { key: 'b', text: 'Сталинградская битва' },
+                { key: 'c', text: 'Курская дуга' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r2_q5',
+              type: 'mc',
+              timerSec: 20,
+              media: { kind: 'image', src: 'media/q2_5.png', caption: 'Фото: Орден Отечественной войны' },
+              question: 'За что вручался этот орден?',
+              options: [
+                { key: 'a', text: 'За трудовые подвиги' },
+                { key: 'b', text: 'За боевые заслуги' },
+                { key: 'c', text: 'За спасение детей' },
+              ],
+              correctKey: 'b',
+            },
+          ],
+        },
+        {
+          name: 'Раунд 3. Сложный уровень',
+          items: [
+            {
+              id: 'r3_q1',
+              type: 'mc',
+              timerSec: 30,
+              question: 'Как расшифровывается аббревиатура «ИС» в названии советского танка?',
+              options: [
+                { key: 'a', text: '«Индустриальный стандарт»' },
+                { key: 'b', text: '«Иосиф Сталин»' },
+                { key: 'c', text: '«Истребитель сил»' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r3_q2',
+              type: 'mc',
+              timerSec: 30,
+              question: 'Кто совершил уникальный побег из плена на захваченном немецком самолёте?',
+              options: [
+                { key: 'a', text: 'Алексей Маресьев' },
+                { key: 'b', text: 'Николай Гастелло' },
+                { key: 'c', text: 'Михаил Девятаев' },
+              ],
+              correctKey: 'c',
+            },
+            {
+              id: 'r3_q3',
+              type: 'mc',
+              timerSec: 30,
+              question: 'Что означали три «С», спасшие армию в зиму 1941 года?',
+              options: [
+                { key: 'a', text: 'Спирт, сало, сухари' },
+                { key: 'b', text: 'Сапоги, свитер, шапка' },
+                { key: 'c', text: 'Снаряжение, связь, снабжение' },
+              ],
+              correctKey: 'a',
+            },
+            {
+              id: 'r3_q4',
+              type: 'mc',
+              timerSec: 30,
+              question: 'Где и когда прошёл «парад побеждённых» — марш немецких военнопленных?',
+              options: [
+                { key: 'a', text: 'Берлин, 1945 г.' },
+                { key: 'b', text: 'Москва, 1944 г.' },
+                { key: 'c', text: 'Ленинград, 1943 г.' },
+              ],
+              correctKey: 'b',
+            },
+            {
+              id: 'r3_q5',
+              type: 'mc',
+              timerSec: 30,
+              question: 'Какой город ни разу не был захвачен врагом за всю историю, включая войну?',
+              options: [
+                { key: 'a', text: 'Севастополь' },
+                { key: 'b', text: 'Ленинград' },
+                { key: 'c', text: 'Москва' },
+              ],
+              correctKey: 'c',
+            },
+          ],
+        },
+        {
+          name: 'Раунд 4. Блиц',
+          items: [
+            {
+              id: 'r4_q1',
+              type: 'open',
+              timerSec: 15,
+              question: 'Фамилия лётчика, совершившего первый ночной таран в 1941 году.',
+              answerText: 'Талалихин',
+              accepted: ['Талалихин', 'талалихин'],
+            },
+            {
+              id: 'r4_q2',
+              type: 'open',
+              timerSec: 15,
+              question: 'Название операции по освобождению Белоруссии в 1944 году.',
+              answerText: 'Багратион',
+              accepted: ['Багратион', 'багратион'],
+            },
+            {
+              id: 'r4_q3',
+              type: 'open',
+              timerSec: 15,
+              question: 'Сколько дней длилась блокада Ленинграда?',
+              answerText: 'около 900 дней',
+              accepted: ['900', '900 дней', 'около 900 дней', 'около 900', '900дней', '900-дней'],
+            },
+            {
+              id: 'r4_q4',
+              type: 'open',
+              timerSec: 15,
+              question: 'Чей голос звучал в радиообращении 22 июня 1941 года: «Наше дело правое, враг будет разбит!»?',
+              answerText: 'Молотов',
+              accepted: ['Молотов', 'молотов'],
+            },
+            {
+              id: 'r4_q5',
+              type: 'open',
+              timerSec: 15,
+              question: 'Как называли установку БМ‑13?',
+              answerText: 'Катюша',
+              accepted: ['Катюша', 'катюша'],
+            },
+          ],
+        },
+      ]
+    };
+
+    const state = {
+      flat: [],
+      roundIndex: 0,
+      qIndex: 0,
+      current: null,
+      score: 0,
+      answered: false,
+      secondsLeft: 0,
+      timerHandle: null,
+      results: [],
+      startTs: 0,
+    };
+
+    function buildFlatQuiz() {
+      const flat = [];
+      let roundStartIndexById = new Map();
+      QUIZ.rounds.forEach((round, rIdx) => {
+        round.items.forEach((item, iIdx) => {
+          flat.push({ roundName: round.name, roundIdx: rIdx, itemId: item.id, ...item, optionIndex: iIdx });
+        });
+      });
+      return flat;
+    }
+
+    const el = {
+      screenStart: document.getElementById('screenStart'),
+      screenQuiz: document.getElementById('screenQuiz'),
+      screenResult: document.getElementById('screenResult'),
+      btnStart: document.getElementById('btnStart'),
+      btnRestart: document.getElementById('btnRestart'),
+      btnToStart: document.getElementById('btnToStart'),
+      btnRestart2: document.getElementById('btnRestart2'),
+      btnSubmit: document.getElementById('btnSubmit'),
+      btnNext: document.getElementById('btnNext'),
+
+      roundLabel: document.getElementById('roundLabel'),
+      scoreLabel: document.getElementById('scoreLabel'),
+      progressLabel: document.getElementById('progressLabel'),
+      timerText: document.getElementById('timerText'),
+      timerBar: document.getElementById('timerBar'),
+
+      questionTitle: document.getElementById('questionTitle'),
+      mediaWrap: document.getElementById('mediaWrap'),
+      mediaCaption: document.getElementById('mediaCaption'),
+      mediaImg: document.getElementById('mediaImg'),
+      mediaAudioBlock: document.getElementById('mediaAudioBlock'),
+      mediaAudio: document.getElementById('mediaAudio'),
+      questionTypeHint: document.getElementById('questionTypeHint'),
+
+      optionsWrap: document.getElementById('optionsWrap'),
+      openWrap: document.getElementById('openWrap'),
+      openInput: document.getElementById('openInput'),
+      selectionLabel: document.getElementById('selectionLabel'),
+
+      finalScoreText: document.getElementById('finalScoreText'),
+      resultsList: document.getElementById('resultsList'),
+    };
+
+    function normalizeText(s) {
+      return (s ?? '')
+        .toString()
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/[\u2011\u2013\u2014-]/g, ' ') // тире/дефис
+        .replace(/[^a-zа-я0-9\s]/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isCorrectOpen(userAnswer, q) {
+      const ua = normalizeText(userAnswer);
+      const accepted = (q.accepted ?? []).map(normalizeText);
+
+      // Быстрые проверки для числовых ответов
+      if (q.answerText && normalizeText(q.answerText).includes('900')) {
+        if (ua.includes('900')) return true;
+      }
+
+      return accepted.some(a => a && ua === a);
+    }
+
+    function setSelectionLabel(text) {
+      el.selectionLabel.textContent = text;
+    }
+
+    function clearTimer() {
+      if (state.timerHandle) {
+        clearInterval(state.timerHandle);
+        state.timerHandle = null;
+      }
+    }
+
+    function startTimer(sec) {
+      clearTimer();
+      state.answered = false;
+      state.secondsLeft = sec;
+      el.timerText.textContent = String(state.secondsLeft);
+      el.timerBar.style.transform = `scaleX(1)`;
+
+      const total = sec;
+      state.timerHandle = setInterval(() => {
+        state.secondsLeft -= 1;
+        if (state.secondsLeft < 0) state.secondsLeft = 0;
+        el.timerText.textContent = String(state.secondsLeft);
+
+        const ratio = total > 0 ? state.secondsLeft / total : 0;
+        el.timerBar.style.transform = `scaleX(${ratio})`;
+
+        if (state.secondsLeft === 0) {
+          clearTimer();
+          if (!state.answered) finalizeAnswer({ timedOut: true });
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const idx = state.qIndex;
+      const q = state.flat[idx];
+      state.current = q;
+
+      el.roundLabel.textContent = q.roundName;
+      el.scoreLabel.textContent = String(state.score);
+      el.progressLabel.textContent = `Вопрос ${idx + 1} из ${QUIZ.total}`;
+
+      el.questionTitle.textContent = q.question;
+      setSelectionLabel('—');
+
+      // Медиа
+      const hasMedia = !!q.media;
+      el.mediaWrap.classList.toggle('hidden', !hasMedia);
+      if (hasMedia) {
+        el.mediaCaption.textContent = q.media.caption || 'Медиа';
+
+        el.mediaImg.classList.remove('hidden');
+        el.mediaAudioBlock.classList.add('hidden');
+        el.mediaImg.style.display = 'block';
+
+        if (q.media.kind === 'image') {
+          el.mediaImg.src = q.media.src;
+          el.mediaImg.alt = q.media.caption || 'Изображение';
+          el.mediaAudio.pause?.();
+        } else if (q.media.kind === 'audio') {
+          el.mediaAudioBlock.classList.remove('hidden');
+          // Если есть poster — показываем картинку вместе с аудио.
+          if (q.media.poster) {
+            el.mediaImg.src = q.media.poster;
+            el.mediaImg.alt = q.media.caption || 'Медиа';
+            el.mediaImg.style.display = 'block';
+          } else {
+            el.mediaImg.style.display = 'none';
+          }
+          el.mediaAudio.src = q.media.src;
+        }
+      }
+
+      el.optionsWrap.innerHTML = '';
+      el.openWrap.classList.add('hidden');
+      el.openInput.value = '';
+      el.openInput.disabled = false;
+
+      el.btnSubmit.classList.remove('hidden');
+      el.btnNext.classList.add('hidden');
+
+      if (q.type === 'mc') {
+        el.questionTypeHint.innerHTML = '<div class="text-sm text-slate-300">Выберите один вариант</div>';
+        el.openWrap.classList.add('hidden');
+        el.optionsWrap.classList.remove('hidden');
+
+        q.options.forEach(opt => {
+          const wrapper = document.createElement('label');
+          wrapper.className = 'block cursor-pointer rounded-2xl border border-white/10 bg-slate-950/20 hover:bg-slate-950/35 transition px-4 py-3';
+
+          const inputId = `${q.itemId}_${opt.key}`;
+          wrapper.innerHTML = `
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5">
+                <input id="${inputId}" type="radio" name="q_${q.itemId}" value="${opt.key}" class="h-5 w-5 accent-amber-400" />
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-bold text-amber-200">${opt.key.toUpperCase()}</span>
+                  <span class="font-semibold">${escapeHtml(opt.text)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+          wrapper.addEventListener('click', () => {
+            const chosen = opt.key;
+            setSelectionLabel(`Выбрано: ${opt.key.toUpperCase()}`);
+          });
+
+          el.optionsWrap.appendChild(wrapper);
+        });
+
+      } else if (q.type === 'open') {
+        el.questionTypeHint.innerHTML = '<div class="text-sm text-slate-300">Открытый ответ</div>';
+        el.openWrap.classList.remove('hidden');
+        el.optionsWrap.classList.add('hidden');
+      }
+
+      // Фокус
+      if (q.type === 'open') {
+        setTimeout(() => el.openInput.focus(), 50);
+      }
+
+      startTimer(q.timerSec);
+    }
+
+    function escapeHtml(str) {
+      return (str ?? '')
+        .toString()
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function getUserAnswer() {
+      const q = state.current;
+      if (!q) return null;
+
+      if (q.type === 'mc') {
+        const checked = document.querySelector(`input[name="q_${q.itemId}"]:checked`);
+        return checked ? checked.value : null;
+      }
+
+      if (q.type === 'open') {
+        return el.openInput.value;
+      }
+      return null;
+    }
+
+    function markOptionsCorrectIncorrect(correctKey, userKey) {
+      // Подсветка для MC
+      const q = state.current;
+      if (!q || q.type !== 'mc') return;
+      const inputs = document.querySelectorAll(`input[name="q_${q.itemId}"]`);
+
+      inputs.forEach(inp => {
+        const wrapper = inp.closest('label');
+        if (!wrapper) return;
+        const key = inp.value;
+
+        if (key === correctKey) {
+          wrapper.classList.remove('border-white/10', 'bg-slate-950/20', 'hover:bg-slate-950/35');
+          wrapper.classList.add('border-emerald-400/40', 'bg-emerald-400/10');
+        } else if (userKey && key === userKey) {
+          wrapper.classList.remove('border-white/10', 'bg-slate-950/20', 'hover:bg-slate-950/35');
+          wrapper.classList.add('border-rose-400/40', 'bg-rose-400/10');
+        } else {
+          wrapper.classList.remove('border-emerald-400/40', 'bg-emerald-400/10', 'border-rose-400/40', 'bg-rose-400/10');
+          wrapper.classList.add('border-white/10', 'bg-slate-950/20');
+        }
+      });
+    }
+
+    function finalizeAnswer({ timedOut } = {}) {
+      if (!state.current) return;
+      if (state.answered) return;
+      state.answered = true;
+
+      clearTimer();
+
+      const q = state.current;
+      const user = getUserAnswer();
+      const timed = !!timedOut;
+
+      let correct = false;
+      let userTextForRecord = null;
+      let correctTextForRecord = null;
+
+      if (q.type === 'mc') {
+        const correctKey = q.correctKey;
+        const userKey = user;
+        correct = userKey && userKey === correctKey;
+        userTextForRecord = userKey ? userKey.toUpperCase() : (timed ? '— (время истекло)' : '—');
+        const correctOpt = q.options.find(o => o.key === correctKey);
+        correctTextForRecord = correctOpt ? `${correctOpt.key.toUpperCase()} — ${correctOpt.text}` : correctKey;
+
+        markOptionsCorrectIncorrect(correctKey, userKey);
+      } else if (q.type === 'open') {
+        correct = isCorrectOpen(user, q);
+        userTextForRecord = user && user.toString().trim() ? user.toString().trim() : (timed ? '— (время истекло)' : '—');
+        correctTextForRecord = q.answerText;
+
+        // Подсветка инпута
+        el.openInput.classList.remove('border-white/15', 'focus:ring-2', 'focus:ring-amber-400');
+        el.openInput.classList.add(correct ? 'border-emerald-400/60' : 'border-rose-400/60');
+        el.openInput.disabled = true;
+      }
+
+      // Запись результата
+      state.results.push({
+        itemId: q.itemId,
+        roundName: q.roundName,
+        question: q.question,
+        type: q.type,
+        user: userTextForRecord,
+        correct: correctTextForRecord,
+        isCorrect: correct,
+        timedOut: timed,
+      });
+
+      if (correct) state.score += 1;
+      el.scoreLabel.textContent = String(state.score);
+
+      // UI: кнопка дальше
+      el.btnSubmit.classList.add('hidden');
+      el.btnNext.classList.remove('hidden');
+
+      const btnNext = el.btnNext;
+      btnNext.onclick = () => {
+        btnNext.onclick = null;
+        el.btnNext.classList.add('hidden');
+        // следующая
+        state.qIndex += 1;
+        if (state.qIndex >= state.flat.length) {
+          showResults();
+        } else {
+          renderQuestion();
+        }
+      };
+
+      // Сообщение под вопросом
+      const feedback = document.createElement('div');
+      feedback.className = 'mt-4 rounded-2xl border border-white/10 bg-slate-900/30 p-4';
+
+      const badge = correct
+        ? '<span class="inline-flex items-center gap-2 rounded-full bg-emerald-400/15 border border-emerald-400/40 px-3 py-1 text-emerald-200 font-semibold">✅ Верно</span>'
+        : '<span class="inline-flex items-center gap-2 rounded-full bg-rose-400/15 border border-rose-400/40 px-3 py-1 text-rose-200 font-semibold">❌ Неверно</span>';
+
+      let correctLine = '';
+      if (q.type === 'mc') {
+        correctLine = `Правильный ответ: <span class="font-semibold text-white">${escapeHtml(correctTextForRecord)}</span>`;
+      } else {
+        correctLine = `Правильный ответ: <span class="font-semibold text-white">${escapeHtml(correctTextForRecord)}</span>`;
+      }
+
+      const userLine = `Ваш ответ: <span class="font-semibold text-white">${escapeHtml(String(userTextForRecord))}</span>`;
+      feedback.innerHTML = `${badge}<div class="mt-2 text-slate-300 text-sm">${userLine}<div class="mt-1">${correctLine}</div></div>`;
+
+      // Очистка предыдущих фидбеков (если есть)
+      const existing = el.screenQuiz.querySelector('[data-feedback="1"]');
+      if (existing) existing.remove();
+      feedback.setAttribute('data-feedback', '1');
+      el.screenQuiz.appendChild(feedback);
+    }
+
+    function showResults() {
+      el.screenQuiz.classList.add('hidden');
+      el.screenResult.classList.remove('hidden');
+      el.screenStart.classList.add('hidden');
+
+      const correctCount = state.score;
+      el.finalScoreText.textContent = `Вы набрали ${correctCount} из ${QUIZ.total}.`;
+
+      el.resultsList.innerHTML = '';
+
+      state.results.forEach((r, idx) => {
+        const item = document.createElement('div');
+        item.className = 'rounded-2xl border border-white/10 bg-slate-900/30 p-4';
+        const ok = r.isCorrect;
+
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-sm text-slate-400">${idx + 1}. ${escapeHtml(r.roundName)}</div>
+              <div class="font-semibold mt-1">${escapeHtml(r.question)}</div>
+              <div class="mt-2 text-sm text-slate-300">Ваш ответ: <span class="text-white font-semibold">${escapeHtml(r.user)}</span></div>
+              <div class="mt-1 text-sm text-slate-300">Правильный: <span class="text-white font-semibold">${escapeHtml(r.correct)}</span></div>
+            </div>
+            <div class="text-2xl ${ok ? 'text-emerald-300' : 'text-rose-300'}">${ok ? '✅' : '❌'}</div>
+          </div>
+        `;
+        el.resultsList.appendChild(item);
+      });
+    }
+
+    function resetAll() {
+      clearTimer();
+      state.roundIndex = 0;
+      state.qIndex = 0;
+      state.current = null;
+      state.score = 0;
+      state.answered = false;
+      state.secondsLeft = 0;
+      state.results = [];
+
+      el.scoreLabel.textContent = '0';
+      el.roundLabel.textContent = '—';
+      el.progressLabel.textContent = '—';
+      el.timerText.textContent = '—';
+      el.timerBar.style.transform = 'scaleX(1)';
+
+      el.screenResult.classList.add('hidden');
+      el.screenQuiz.classList.add('hidden');
+      el.screenStart.classList.remove('hidden');
+
+      el.btnRestart.classList.add('hidden');
+      el.btnRestart2.classList.remove('hidden');
+    }
+
+    function startQuiz() {
+      resetAll();
+      state.flat = buildFlatQuiz();
+      el.screenStart.classList.add('hidden');
+      el.screenResult.classList.add('hidden');
+      el.screenQuiz.classList.remove('hidden');
+
+      el.btnRestart.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    // Events
+    el.btnStart.addEventListener('click', () => startQuiz());
+    el.btnRestart.addEventListener('click', () => startQuiz());
+    el.btnRestart2.addEventListener('click', () => startQuiz());
+    el.btnToStart.addEventListener('click', () => resetAll());
+
+    el.btnSubmit.addEventListener('click', () => finalizeAnswer({ timedOut: false }));
+
+    // Вывод выбранного варианта
+    document.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.matches && t.matches('input[type="radio"]')) {
+        const key = t.value;
+        setSelectionLabel(`Выбрано: ${String(key).toUpperCase()}`);
+      }
+    });
+
+    // Инициализация
+    state.flat = buildFlatQuiz();
+    resetAll();
+  </script>
+<script>window.parent.postMessage({ action: "ready" }, "*"); 
+ 
+window.console = new Proxy(console, {
+  get(target, prop) {
+    if (['log', 'warn', 'error'].includes(prop)) {
+      return new Proxy(target[prop], {
+        apply(fn, thisArg, args) {
+          fn.apply(thisArg, args);
+          window.parent.postMessage({ action: 'console', 
+            type: prop, 
+            args: args.map((arg) => {
+              try {
+                return JSON.stringify(arg).replace(/^["']|["']$/g, '');
+              } catch (e) {
+                return arg;
+              }
+            }) 
+          }, '*');
+        }
+      });
+    }
+    return target[prop];
+  }
+});
+</script></body>
+</html>
